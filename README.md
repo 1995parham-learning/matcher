@@ -89,6 +89,38 @@ book_test.go        One test per concept
 cmd/demo/main.go    Narrated walk-through
 ```
 
+## Data structures
+
+The book is two **sorted slices of price levels**, best price first —
+not a heap or a tree. At this scale the simple thing is also the fast
+thing: reading the best price and dropping an exhausted level are both
+O(1), and a level is only inserted once no matter how many orders land
+on it.
+
+```
+Book
+├── Bids  []*priceLevel   sorted price DESC   Bids[0] = best bid
+│         └── priceLevel{price, orders []*Order}   FIFO: head matches first
+└── Asks  []*priceLevel   sorted price ASC    Asks[0] = best ask
+```
+
+Reading the code is easier with these invariants in hand:
+
+- **Slice order _is_ the time priority.** `Order.Seq` is assigned when
+  an order rests and is never read by the matcher — fairness comes from
+  appending to the tail and matching from the head. Anything that
+  reorders `priceLevel.orders` breaks it silently.
+- **Resting orders are held by pointer**, so a partial fill mutates in
+  place. The incoming order is a value copy; only its residual is
+  stored.
+- **Empty levels are removed as they are consumed**, so `Bids[0]` never
+  holds an empty queue and `len(Bids) == 0` means "no liquidity".
+- **`Limit` is the zero value of `Type`.** Callers written before
+  market orders existed keep working without naming the field.
+- **Prices and quantities are `int64`** in whatever unit you pick —
+  cents, ticks, satoshis. Real engines never use floats, and neither
+  does this one.
+
 ## Run the tests
 
 ```bash
