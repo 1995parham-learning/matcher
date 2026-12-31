@@ -9,6 +9,7 @@ linters:
     # Style choices that conflict with this code intentionally.
     - depguard          # would need an explicit allow/deny list
     - exhaustruct       # we rely on zero values (Order.Type defaults to Limit)
+    - exhaustruct_v5    # same linter, renamed in golangci-lint 2.13
     - varnamelen        # b, o, t are idiomatic here
     - wsl               # opinionated whitespace
     - wsl_v5
